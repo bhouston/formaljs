@@ -8,12 +8,18 @@ const START_SECONDS = 1.4;
 
 /**
  * How far the light is on its way to the next bug, after it waited at this one.
+ * @requires amount >= 0 && amount < 1
+ * @ensures waits: amount > 0.45 || result === 0
+ * @ensures range: result >= 0 && result <= 1
  */
 const getProgress = (amount: number): number =>
   Math.pow(Math.max(0, (amount - WAIT) / (1 - WAIT)), 1.7);
 
 /**
  * How bright the light is. It fades in after the start.
+ * @requires clock >= 0 && clock < 1e9
+ * @ensures range: result >= 0 && result <= 1
+ * @ensures dark: clock > 1.4 || result === 0
  */
 const getPower = (clock: number): number => Math.min(1, Math.max(0, clock - START_SECONDS) * 2);
 

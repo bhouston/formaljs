@@ -1,0 +1,10 @@
+{
+  "extends": "./packages/website/tsconfig.json",
+  "compilerOptions": { "types": [] },
+  "include": [],
+  "files": [
+    "packages/formalized/sources.ts",
+    "packages/website/src/bug-map/calculations.ts",
+    "packages/website/src/bug-map/light.ts"
+  ]
+}
