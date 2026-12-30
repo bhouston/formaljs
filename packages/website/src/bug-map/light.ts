@@ -6,6 +6,17 @@ const LEG_SECONDS = 1.9;
 const WAIT = 0.45;
 const START_SECONDS = 1.4;
 
+/**
+ * How far the light is on its way to the next bug, after it waited at this one.
+ */
+const getProgress = (amount: number): number =>
+  Math.pow(Math.max(0, (amount - WAIT) / (1 - WAIT)), 1.7);
+
+/**
+ * How bright the light is. It fades in after the start.
+ */
+const getPower = (clock: number): number => Math.min(1, Math.max(0, clock - START_SECONDS) * 2);
+
 const getCurve = (before: number, from: number, to: number, after: number, amount: number) =>
   0.5 *
   (2 * from +
@@ -32,7 +43,7 @@ export const createLight = (stops: Place[]) => {
     const time = Math.max(0, clock - START_SECONDS) / LEG_SECONDS;
     const leg = Math.floor(time);
     const amount = time - leg;
-    const moved = Math.max(0, (amount - WAIT) / (1 - WAIT)) ** 1.7;
+    const moved = getProgress(amount);
     const at = ((leg % stops.length) + moved) * PIECES_PER_LEG;
     const piece = Math.floor(at);
     const from = route[piece % route.length];
@@ -42,7 +53,7 @@ export const createLight = (stops: Place[]) => {
     );
     const place: Place = [across, down, depth];
     return {
-      head: { place, at, power: Math.min(1, Math.max(0, clock - START_SECONDS) * 2) },
+      head: { place, at, power: getPower(clock) },
       ripple: { place: stops[leg % stops.length], age: amount * LEG_SECONDS },
     };
   };

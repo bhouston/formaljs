@@ -1,5 +1,6 @@
 import { type Bug, bugs } from "./scene";
 import { BUGS_URL, createLogo } from "./bug-link";
+import { getNextRow, getRank, getStatus, getStep, getTerms, matchesTerms } from "./calculations";
 
 const MAX_ROWS = 100;
 const ROW_CLASS_NAME =
@@ -11,25 +12,15 @@ interface SearchProps {
   spotlight: (bug: Bug | undefined) => void;
 }
 
-const getTerms = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
-
 // Puts the bugs of the project that the reader named first, then the most popular projects.
 const findBugs = (query: string) => {
   const terms = getTerms(query);
-  const getRank = (project: string) => {
-    const name = project.toLowerCase();
-    if (terms.length === 0 || name === terms.join(" ")) return 0;
-    if (name.startsWith(terms[0])) return 1;
-    return terms.some((term) => name.includes(term)) ? 2 : 3;
-  };
+  const getProjectRank = (project: string) => getRank(project.toLowerCase(), terms);
   return bugs
-    .filter((bug) => {
-      const text = `${bug.project} ${bug.title}`.toLowerCase();
-      return terms.every((term) => text.includes(term));
-    })
+    .filter((bug) => matchesTerms(`${bug.project} ${bug.title}`.toLowerCase(), terms))
     .toSorted(
       (first, second) =>
-        getRank(first.project) - getRank(second.project) ||
+        getProjectRank(first.project) - getProjectRank(second.project) ||
         second.stars - first.stars ||
         first.project.localeCompare(second.project),
     );
@@ -131,9 +122,7 @@ export const mountSearch = (props: SearchProps) => {
     // Enter opens the row that's selected.
     setActive(query && matches.length > 0 ? 0 : -1);
     const count = matches.length.toLocaleString("en-US");
-    if (matches.length === 0) status.textContent = `No bugs match “${query}”`;
-    else if (matches.length > MAX_ROWS) status.textContent = `First ${MAX_ROWS} of ${count} bugs`;
-    else status.textContent = matches.length === 1 ? "1 bug" : `${count} bugs`;
+    status.textContent = getStatus(matches.length, count, query);
   };
 
   const getRow = (event: Event) => {
@@ -168,12 +157,12 @@ export const mountSearch = (props: SearchProps) => {
       else location.assign(row.href);
       return;
     }
-    const step = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+    const step = getStep(event.key === "ArrowDown", event.key === "ArrowUp");
     const count = list.children.length;
     if (step === 0 || count === 0) return;
     event.preventDefault();
     setOpen(true);
-    setActive(active === -1 && step < 0 ? count - 1 : (active + step + count) % count);
+    setActive(getNextRow(active, step, count));
     list.children[active].scrollIntoView({ block: "nearest" });
     props.spotlight(matches[active]);
   });

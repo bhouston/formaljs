@@ -2,16 +2,13 @@ import { spawnSync } from "node:child_process";
 import { existsSync, globSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { declaresAxiom, getConfigurationPath, hasProofs } from "./sources.ts";
 
 interface Check {
   file: string;
   command: string;
   args: string[];
 }
-
-const TLAPS = /^\s*EXTENDS\b[^\n]*\bTLAPS\b/m;
-const LEAN_AXIOM =
-  /^\s*(?:@\[[^\]]*\]\s*)?(?:(?:private|protected|noncomputable|unsafe)\s+)*axiom\b/m;
 
 const problems: string[] = [];
 const checks: Check[] = [];
@@ -27,21 +24,21 @@ for (const file of files) {
   }
   const source = readFileSync(file, "utf8");
   if (file.endsWith(".lean")) {
-    if (LEAN_AXIOM.test(source)) problems.push(`${file} declares an axiom, so it isn't a proof`);
+    if (declaresAxiom(source)) problems.push(`${file} declares an axiom, so it isn't a proof`);
     // Lean only warns about "sorry", which skips a proof.
     checks.push({ file, command: "lean", args: ["-DwarningAsError=true", file] });
     continue;
   }
-  const hasConfiguration = existsSync(file.replace(/\.tla$/, ".cfg"));
-  const hasProofs = TLAPS.test(source);
+  const hasConfiguration = existsSync(getConfigurationPath(file));
+  const isProved = hasProofs(source);
   if (hasConfiguration) {
     checks.push({ file, command: "tla", args: [file, "-noGenerateSpecTE"] });
   }
-  if (hasProofs) {
+  if (isProved) {
     const cache = mkdtempSync(join(tmpdir(), "formaljs-"));
     checks.push({ file, command: "tla", args: ["tlapm", "--strict", "--cache-dir", cache, file] });
   }
-  if (!hasConfiguration && !hasProofs) {
+  if (!hasConfiguration && !isProved) {
     problems.push(
       `${file} has no .cfg file to check it with, and doesn't extend TLAPS to prove it`,
     );

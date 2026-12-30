@@ -1,3 +1,5 @@
+import { clamp } from "./bug-map/calculations";
+
 const RESET_DELAY_MS = 1500;
 const SLIDE_MS = 250;
 // The spring that tla-ts.com uses for its tabs: critically damped, so it never overshoots.
@@ -36,7 +38,7 @@ const placeNote = (link: HTMLElement, note: HTMLElement, clickedAt: number) => {
   if (!block) return;
   const reach = note.offsetWidth / 2;
   const middle = line.left + line.width / 2 - block.left;
-  note.style.left = `${Math.min(Math.max(middle, reach), block.width - reach)}px`;
+  note.style.left = `${clamp(middle, reach, block.width - reach)}px`;
   note.style.top = `${line.top - block.top}px`;
 };
 
@@ -86,5 +88,3 @@ if (root && text && status) {
     });
   }
 }
-
-export {};

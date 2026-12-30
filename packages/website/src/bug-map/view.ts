@@ -12,12 +12,17 @@ import {
   projectBugs,
 } from "./scene";
 import { BUGS_URL, createLogo } from "./bug-link";
+import {
+  findClosest,
+  getLook,
+  getPixels,
+  getSeconds,
+  getShare,
+  getStep,
+  isDrag,
+} from "./calculations";
 import { mountSearch } from "./search";
 
-const DRAG_PX = 4;
-const MAX_PIXEL_RATIO = 2;
-const FEATURED_SIZE = 2;
-const FOCUS_SIZE = 2.2;
 const IGNITION_SPEED = 1.3;
 const IGNITED = 4;
 // The map drifts from side to side, this far in radians and once in this many seconds.
@@ -93,11 +98,7 @@ export const mountBugMap = (figure: HTMLElement) => {
   const getTarget = (index: number) => {
     const bug = bugs[index];
     const isLit = plot.markers.has(bug);
-    if (bug === hovered) return { lit: 1.6, size: FOCUS_SIZE };
-    return {
-      lit: Number(isLit),
-      size: isLit && featured.includes(bug) ? FEATURED_SIZE : isLit && isSearching ? 1.35 : 1,
-    };
+    return getLook(bug === hovered, isLit, featured.includes(bug), isSearching);
   };
 
   // Moves each bug towards how it should look, and returns whether they're all there.
@@ -121,9 +122,10 @@ export const mountBugMap = (figure: HTMLElement) => {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (width === 0 || height === 0) return;
-    const ratio = Math.min(devicePixelRatio, MAX_PIXEL_RATIO);
-    if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
-    if (canvas.height !== Math.round(height * ratio)) canvas.height = Math.round(height * ratio);
+    const across = getPixels(width, devicePixelRatio);
+    const down = getPixels(height, devicePixelRatio);
+    if (canvas.width !== across) canvas.width = across;
+    if (canvas.height !== down) canvas.height = down;
     const isStill = reducedMotion.matches;
     const projection = projectBugs(plot.points, { width, height, rotation });
     const { head, ripple } = light.getLight(clock);
@@ -153,11 +155,11 @@ export const mountBugMap = (figure: HTMLElement) => {
     }
     let previous = performance.now();
     frame = requestAnimationFrame(function step(now) {
-      const seconds = Math.min(0.05, Math.max(0, now - previous) / 1000);
+      const seconds = getSeconds(now, previous);
       previous = now;
       const isTurning = isInView && !drag && !hovered && !isDimmed;
       const isIgniting = isInView && clock * IGNITION_SPEED < 2.4;
-      pace += (Number(isTurning) - pace) * (1 - Math.exp(-seconds * (isTurning ? 3 : 6)));
+      pace += (Number(isTurning) - pace) * getShare(seconds, isTurning ? 3 : 6);
       const nextPhase = phase + (seconds * pace * 2 * Math.PI) / DRIFT_SECONDS;
       rotation.yaw += DRIFT * (Math.sin(nextPhase) - Math.sin(phase));
       phase = nextPhase;
@@ -169,7 +171,7 @@ export const mountBugMap = (figure: HTMLElement) => {
         glide.yaw *= Math.exp(-seconds * 4);
         glide.pitch *= Math.exp(-seconds * 4);
       }
-      const isSettled = settle(1 - Math.exp(-seconds * 12));
+      const isSettled = settle(getShare(seconds, 12));
       draw();
       const isMoving = isTurning || isIgniting || isGliding || pace > 0.01;
       if (isMoving || !isSettled) frame = requestAnimationFrame(step);
@@ -209,8 +211,7 @@ export const mountBugMap = (figure: HTMLElement) => {
     });
     link.addEventListener("click", (event) => {
       if (event.detail === 0) return;
-      if (Math.hypot(event.clientX - press.left, event.clientY - press.top) >= DRAG_PX)
-        event.preventDefault();
+      if (isDrag(event.clientX - press.left, event.clientY - press.top)) event.preventDefault();
     });
     link.addEventListener("focus", () => {
       if (link.matches(":focus-visible")) setHovered(bug);
@@ -226,18 +227,14 @@ export const mountBugMap = (figure: HTMLElement) => {
 
   const pick = (event: PointerEvent) => {
     const bounds = canvas.getBoundingClientRect();
-    let distance = event.pointerType === "touch" ? 20 : 9;
-    let closest: Bug | undefined;
-    for (const point of plot.shown) {
-      const gap = Math.hypot(
-        event.clientX - bounds.left - point.left,
-        event.clientY - bounds.top - point.top,
-      );
-      if (gap > distance) continue;
-      closest = point.bug;
-      distance = gap;
-    }
-    return closest;
+    const reach = event.pointerType === "touch" ? 20 : 9;
+    const closest = findClosest(
+      plot.shown,
+      event.clientX - bounds.left,
+      event.clientY - bounds.top,
+      reach,
+    );
+    return plot.shown[closest]?.bug;
   };
 
   const resetView = () => {
@@ -279,7 +276,7 @@ export const mountBugMap = (figure: HTMLElement) => {
     }
     const across = event.clientX - drag.left;
     const down = event.clientY - drag.top;
-    if (!drag.didMove && Math.hypot(across, down) < DRAG_PX) return;
+    if (!drag.didMove && !isDrag(across, down)) return;
     if (!drag.didMove) setHovered(undefined);
     drag.didMove = true;
     const yaw = drag.yaw + across / 180;
@@ -318,8 +315,8 @@ export const mountBugMap = (figure: HTMLElement) => {
   });
   canvas.addEventListener("keydown", (event) => {
     if (event.key === "Escape") return resetView();
-    const across = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
-    const down = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+    const across = getStep(event.key === "ArrowRight", event.key === "ArrowLeft");
+    const down = getStep(event.key === "ArrowDown", event.key === "ArrowUp");
     if (!across && !down) return;
     event.preventDefault();
     rotation.yaw += across / 8;

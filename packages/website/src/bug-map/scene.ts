@@ -1,4 +1,5 @@
 import data from "./bugs.json";
+import { clamp, getOpacity, getPerspective, isApart } from "./calculations";
 
 interface Logo {
   viewBox: string;
@@ -31,8 +32,6 @@ export interface BugMarker {
 const logos = new Map<string, Logo>(Object.entries(data.logos));
 export const bugs: Bug[] = data.bugs.map((bug) => ({ ...bug, logo: logos.get(bug.project) }));
 const bugPoints = data.bugs.map((bug) => bug.point);
-
-const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
 const RADIUS = Math.max(...bugPoints.map((point) => Math.hypot(point[0], point[1], point[2])));
 const ROLL = Math.PI / 6;
@@ -132,7 +131,7 @@ export const projectBugs = (points: BugMarker[], view: View) => {
   for (const [index, position] of positions.entries()) {
     const distance = position.depth * cosine - position.horizontal * sine;
     const depth = position.vertical * tilt + distance * level;
-    const perspective = 1 / (1 - depth * 0.5);
+    const perspective = getPerspective(depth);
     const across = (position.horizontal * cosine + position.depth * sine) * perspective * scale;
     const down = position.vertical * level - distance * tilt;
     const point = points[index];
@@ -181,12 +180,10 @@ export const placeLabels = (scene: Labels) => {
         point.left < scene.width &&
         point.top > 0 &&
         point.top < scene.height * 0.9 &&
-        placed.every(
-          (other) => Math.abs(other.top - top) > 30 || Math.abs(other.left - left) > 116,
-        ));
+        placed.every((other) => isApart(left, top, other.left, other.top)));
     if (isVisible) placed.push({ left, top });
     label.style.transform = `translate(${left}px, ${top}px) translate(-50%, ${isFeatured ? 0 : -100}%)`;
-    label.style.opacity = isVisible ? (isActive ? "1" : `${0.825 + point.depth * 0.175}`) : "0";
+    label.style.opacity = isVisible ? (isActive ? "1" : `${getOpacity(point.depth)}`) : "0";
     label.style.pointerEvents = isVisible ? "auto" : "none";
   }
 };

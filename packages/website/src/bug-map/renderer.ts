@@ -9,6 +9,7 @@ import {
   TRAIL_VERTEX,
 } from "./shaders";
 import type { Place } from "./scene";
+import { getCubeSize } from "./calculations";
 
 type Program = ReturnType<typeof createProgram>;
 
@@ -46,8 +47,6 @@ const CUBE_SIDES: { normal: Place; right: Place; down: Place }[] = [
   { normal: [0, -1, 0], right: [1, 0, 0], down: [0, 0, -1] },
 ];
 const SQUARE = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
-const CUBE_SIZE = 0.0135;
-const MIN_CUBE_PX = 3.6;
 
 const createProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
   const program = gl.createProgram();
@@ -202,7 +201,7 @@ export const createRenderer = (
     gl.uniform3f(locate("paper"), ...frame.paper);
     gl.uniform1f(locate("dark"), Number(frame.isDark));
     gl.uniform1f(locate("dim"), frame.dim);
-    gl.uniform1f(locate("size"), Math.max(CUBE_SIZE, MIN_CUBE_PX / frame.scale));
+    gl.uniform1f(locate("size"), getCubeSize(frame.scale));
   };
 
   return (frame: Frame) => {
