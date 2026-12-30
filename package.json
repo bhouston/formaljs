@@ -3,15 +3,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "vsc": "vsc",
     "dev": "vp run @formaljs/website#dev",
     "build": "vp run @formaljs/website#build",
     "fmt": "vp fmt",
     "lint": "vp lint",
     "check": "vp check",
     "typecheck": "pnpm -r typecheck",
-    "verify": "pnpm --filter @formaljs/formalized verify"
+    "verify": "vsc && pnpm --filter @formaljs/formalized verify"
   },
   "devDependencies": {
+    "verifyscript": "0.0.24",
     "vite-plus": "1.11.0"
   },
   "packageManager": "pnpm@10.12.1"

@@ -3,11 +3,10 @@
 The JSDoc comments of some functions contain contracts: `@requires` states what a function needs, and `@ensures` states what it guarantees. VerifyScript proves them for all inputs.
 
 ```sh
-pnpm install --ignore-scripts
-npx verifyscript@0.0.22 check -p verifyscript.tsconfig.json
+pnpm verify
 ```
 
-Expected result: `22 verified, 0 diagnostics`.
+The command checks these contracts before running the FormalJS models. Expected VerifyScript result: `22 verified, 0 diagnostics`.
 
 The contracts cover the words, the order, the status and the rows of the search, the size, the light and the labels of the bugs on the map, the bug below the pointer, the speed of the animation, and how `verify.ts` recognizes proofs and axioms. A `@requires` or a comment that names a limit marks a known limit of the function.
 
