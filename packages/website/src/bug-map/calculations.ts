@@ -21,6 +21,7 @@ export const clamp = (value: number, low: number, high: number): number =>
  * How much nearer things look at this depth.
  * @requires depth >= -1.1 && depth <= 1.1
  * @ensures nearer: depth < 0 || result >= 1
+ * @ensures center: depth !== 0 || result === 1
  */
 export const getPerspective = (depth: number): number => 1 / (1 - depth * 0.5);
 
@@ -28,6 +29,8 @@ export const getPerspective = (depth: number): number => 1 / (1 - depth * 0.5);
  * How opaque the label of a bug at this depth is. A label in the back stays readable.
  * @requires depth >= -1.1 && depth <= 1.1
  * @ensures range: result > 0.6 && result < 1.1
+ * @ensures front: !(depth >= 0.5) || result > 0.9
+ * @ensures back: !(depth <= -0.5) || result < 0.75
  */
 export const getOpacity = (depth: number): number => 0.825 + depth * 0.175;
 
@@ -60,6 +63,7 @@ export const matchesTerms = (text: string, terms: string[]): boolean =>
  * How well the terms name a project, from 0 for the best. With several terms, a project that is
  * named exactly by one of them can rank behind others.
  * @ensures range: result === 0 || result === 1 || result === 2 || result === 3
+ * @ensures best: result !== 0 || terms.length !== 1 || name === terms[0]
  * @ensures named: terms.length !== 1 || terms[0] !== name || result === 0
  * @ensures contained: !terms.some((term) => name.includes(term)) || result <= 2
  * @ensures other: result !== 3 || terms.every((term) => !name.includes(term))
@@ -139,6 +143,7 @@ export const isDrag = (across: number, down: number): boolean =>
  * The size of the canvas in pixels of the screen, for a size on the page.
  * @requires size >= 1 && size <= 100000 && ratio > 0 && ratio <= 8
  * @ensures range: result >= 0
+ * @ensures sharp: ratio < 2 || result >= size
  */
 export const getPixels = (size: number, ratio: number): number =>
   Math.round(size * Math.min(ratio, MAX_PIXEL_RATIO));
@@ -147,6 +152,7 @@ export const getPixels = (size: number, ratio: number): number =>
  * The seconds since the previous frame. A long pause counts as a short one, so nothing jumps.
  * @requires Number.isFinite(now) && Number.isFinite(previous) && now - previous < 1e9
  * @ensures range: result >= 0 && result <= 0.05
+ * @ensures back: now > previous || result === 0
  */
 export const getSeconds = (now: number, previous: number): number =>
   Math.min(0.05, Math.max(0, now - previous) / 1000);
@@ -155,6 +161,7 @@ export const getSeconds = (now: number, previous: number): number =>
  * The share of the way to its target that something moves in this time.
  * @requires seconds >= 0 && seconds <= 0.05 && speed > 0 && speed <= 12
  * @ensures range: result >= 0 && result <= 1
+ * @ensures still: seconds !== 0 || result === 0
  */
 export const getShare = (seconds: number, speed: number): number => 1 - Math.exp(-seconds * speed);
 
@@ -162,6 +169,7 @@ export const getShare = (seconds: number, speed: number): number => 1 - Math.exp
  * The size of a cube on a map of this scale. A cube never gets too small to see.
  * @requires scale > 0
  * @ensures smallest: result >= 0.0135
+ * @ensures visible: !(scale <= 100) || result >= 0.035
  */
 export const getCubeSize = (scale: number): number => Math.max(CUBE_SIZE, MIN_CUBE_PX / scale);
 

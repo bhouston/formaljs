@@ -20,6 +20,7 @@ const getProgress = (amount: number): number =>
  * @requires clock >= 0 && clock < 1e9
  * @ensures range: result >= 0 && result <= 1
  * @ensures dark: clock > 1.4 || result === 0
+ * @ensures full: clock < 2 || result === 1
  */
 const getPower = (clock: number): number => Math.min(1, Math.max(0, clock - START_SECONDS) * 2);
 
